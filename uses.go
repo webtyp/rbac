@@ -23,6 +23,9 @@ func GrantsForUse(def model.ModuleDefinition, use model.ModuleUse) []model.Grant
 			continue
 		}
 		res := model.ResourceOf(e)
+		if res == "" && e.Name != "" {
+			res = model.Resource(e.Name)
+		}
 		if res == "" {
 			continue
 		}
