@@ -8,6 +8,7 @@
     "resource": ["recurso", "", "", "", "", "", "", ""],
     "role id": ["id del rol", "", "", "", "", "", "", ""],
     "session ttl": ["duración de la sesión", "", "", "", "", "", "", ""],
+    "tone": ["tono", "", "", "", "", "", "", ""],
     "user id": ["id de la persona usuaria", "", "", "", "", "", "", ""]
   }
 }
