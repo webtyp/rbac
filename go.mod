@@ -5,7 +5,7 @@ go 1.26.8
 require (
 	webtyp.com/ddl v0.0.62
 	webtyp.com/fmt v1.0.4 // indirect
-	webtyp.com/model v0.2.31
+	webtyp.com/model v0.2.32
 	webtyp.com/orm v0.12.45
 	webtyp.com/user v0.3.14
 )
@@ -15,7 +15,7 @@ require webtyp.com/storage v0.2.9
 require (
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/crud v0.0.34 // indirect
-	webtyp.com/definitioncheck v0.0.3 // indirect
+	webtyp.com/definitioncheck v0.0.14 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.17 // indirect
 	webtyp.com/files v0.0.4 // indirect

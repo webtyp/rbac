@@ -2,7 +2,8 @@ package rbac
 
 import "webtyp.com/model"
 
-// GrantsForUse translates a ModuleUse into the RBAC grants for every entity of def that allows operations.
+// GrantsForUse translates a ModuleUse into the RBAC grants for every entity of def that allows operations. Only
+// ManagesEverything deletes, except on an entity that declares StaffAlsoDeletes: there the working roles delete too.
 func GrantsForUse(def model.ModuleDefinition, use model.ModuleUse) []model.Grant {
 	var mask model.Action
 	switch use {
@@ -18,7 +19,11 @@ func GrantsForUse(def model.ModuleDefinition, use model.ModuleUse) []model.Grant
 	var grants []model.Grant
 	for i := range def.Entities {
 		e := &def.Entities[i]
-		actions := e.Allow & mask
+		entityMask := mask
+		if e.StaffAlsoDeletes && (use == model.WorksWithAllRecords || use == model.SeesOwnRecords) {
+			entityMask |= model.Delete
+		}
+		actions := e.Allow & entityMask
 		if actions == 0 {
 			continue
 		}

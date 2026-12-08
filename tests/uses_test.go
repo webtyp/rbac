@@ -60,3 +60,26 @@ func TestUses_GrantsForUseCoversEachMode(t *testing.T) {
 		t.Fatalf("expected nil for zero ModuleUse, got %+v", none)
 	}
 }
+
+func TestUses_StaffAlsoDeletesGivesTheWorkingRolesDeleteOnThatEntityOnly(t *testing.T) {
+	id := model.Fields{{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}}}
+	def := model.ModuleDefinition{
+		Name: "clinical_encounter",
+		Entities: []model.Definition{
+			{Name: "medical_history", Allow: model.AllActions, Fields: id},
+			{Name: "attachment", Allow: model.Create | model.Read | model.Delete, StaffAlsoDeletes: true, Fields: id},
+		},
+	}
+	for _, use := range []model.ModuleUse{model.WorksWithAllRecords, model.SeesOwnRecords} {
+		g := rbac.GrantsForUse(def, use)
+		if len(g) != 2 || g[0].Actions != (model.Create|model.Read|model.Update) {
+			t.Fatalf("use %d: the record without StaffAlsoDeletes keeps C|R|U, got %+v", use, g)
+		}
+		if g[1].Actions != (model.Create | model.Read | model.Delete) {
+			t.Fatalf("use %d: the attachment gets Delete, got %+v", use, g[1])
+		}
+	}
+	if g := rbac.GrantsForUse(def, model.VisitsWithoutAccount); g[1].Actions != model.Read {
+		t.Fatalf("a visitor never deletes: got %+v", g[1])
+	}
+}
