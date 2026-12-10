@@ -52,7 +52,7 @@ func (m *Service) CreateRole(projectID, id string, code model.RoleCode, name, de
 func (m *Service) SetRoleSessionTTL(projectID, id string, ttl int64) error {
 	r := &Role{}
 	qb := m.db.Query(r).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Id).Eq(id)
-	r, err := ReadOneRole(qb, r)
+	err := qb.ReadOne()
 	if err != nil {
 		return err
 	}
@@ -65,7 +65,7 @@ func (m *Service) SetRoleSessionTTL(projectID, id string, ttl int64) error {
 func (m *Service) SetRoleTone(projectID, id, tone string) error {
 	r := &Role{}
 	qb := m.db.Query(r).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Id).Eq(id)
-	r, err := ReadOneRole(qb, r)
+	err := qb.ReadOne()
 	if err != nil {
 		return err
 	}
@@ -76,12 +76,16 @@ func (m *Service) SetRoleTone(projectID, id, tone string) error {
 func (m *Service) GetRole(projectID, id string) (*Role, error) {
 	r := &Role{}
 	qb := m.db.Query(r).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Id).Eq(id)
-	return ReadOneRole(qb, r)
+	if err := qb.ReadOne(); err != nil {
+		return nil, err
+	}
+	return r, nil
 }
 
 func (m *Service) DeleteRole(projectID, id string) error {
 	qb := m.db.Query(&Role{}).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Id).Eq(id)
-	roles, err := ReadAllRole(qb)
+	var roles RoleList
+	err := qb.ReadList(&roles)
 	if err != nil {
 		return err
 	}
@@ -92,13 +96,15 @@ func (m *Service) DeleteRole(projectID, id string) error {
 
 	// Delete from link tables first to simulate cascade, since webtyp/orm doesn't cascade automatically like PRAGMA foreign_keys = ON does unless DB level handles it
 	urQb := m.db.Query(&UserRole{}).Where(UserRole_.ProjectId).Eq(projectID).Where(UserRole_.RoleId).Eq(id)
-	urs, _ := ReadAllUserRole(urQb)
+	var urs UserRoleList
+				_ = urQb.ReadList(&urs)
 	for _, ur := range urs {
 		m.db.Delete(ur, orm.Eq(UserRole_.ProjectId, ur.ProjectId), orm.Eq(UserRole_.UserId, ur.UserId), orm.Eq(UserRole_.RoleId, ur.RoleId))
 	}
 
 	rpQb := m.db.Query(&RolePermission{}).Where(RolePermission_.ProjectId).Eq(projectID).Where(RolePermission_.RoleId).Eq(id)
-	rps, _ := ReadAllRolePermission(rpQb)
+	var rps RolePermissionList
+				_ = rpQb.ReadList(&rps)
 	for _, rp := range rps {
 		m.db.Delete(rp, orm.Eq(RolePermission_.ProjectId, rp.ProjectId), orm.Eq(RolePermission_.RoleId, rp.RoleId), orm.Eq(RolePermission_.PermissionId, rp.PermissionId))
 	}
@@ -132,7 +138,7 @@ func (m *Service) CreatePermission(projectID, id, name string, resource model.Re
 	// whole transaction on the failed INSERT, even if the error is ignored here.
 	existing := &Permission{}
 	qb := m.db.Query(existing).Where(Permission_.ProjectId).Eq(projectID).Where(Permission_.Id).Eq(id)
-	existing, err := ReadOnePermission(qb, existing)
+	err := qb.ReadOne()
 	switch {
 	case err == nil:
 		existing.Name = name
@@ -149,13 +155,16 @@ func (m *Service) CreatePermission(projectID, id, name string, resource model.Re
 func (m *Service) GetPermission(projectID, id string) (*Permission, error) {
 	p := &Permission{}
 	qb := m.db.Query(p).Where(Permission_.ProjectId).Eq(projectID).Where(Permission_.Id).Eq(id)
-	return ReadOnePermission(qb, p)
+	if err := qb.ReadOne(); err != nil {
+		return nil, err
+	}
+	return p, nil
 }
 
 func (m *Service) DeletePermission(projectID, id string) error {
 	p := &Permission{}
 	qb := m.db.Query(p).Where(Permission_.ProjectId).Eq(projectID).Where(Permission_.Id).Eq(id)
-	p, err := ReadOnePermission(qb, p)
+	err := qb.ReadOne()
 	if err != nil {
 		return err
 	}
@@ -187,7 +196,7 @@ func (m *Service) AssignRole(projectID, userID, roleID string) error {
 func (m *Service) RevokeRole(projectID, userID, roleID string) error {
 	ur := &UserRole{}
 	qb := m.db.Query(ur).Where(UserRole_.ProjectId).Eq(projectID).Where(UserRole_.UserId).Eq(userID).Where(UserRole_.RoleId).Eq(roleID)
-	ur, err := ReadOneUserRole(qb, ur)
+	err := qb.ReadOne()
 	if err != nil {
 		if orm.IsNotFound(err) || storage.IsNoRows(err) {
 			return nil
@@ -239,7 +248,8 @@ func (m *Service) UsersInRole(projectID string, code model.RoleCode) ([]string, 
 	}
 
 	qb := m.db.Query(&UserRole{}).Where(UserRole_.ProjectId).Eq(projectID).Where(UserRole_.RoleId).Eq(role.Id)
-	urs, err := ReadAllUserRole(qb)
+	var urs UserRoleList
+	err = qb.ReadList(&urs)
 	if err != nil {
 		return nil, err
 	}
@@ -259,7 +269,8 @@ func (m *Service) RoleUserCount(projectID string, code model.RoleCode) (int64, e
 	}
 
 	qb := m.db.Query(&UserRole{}).Where(UserRole_.ProjectId).Eq(projectID).Where(UserRole_.RoleId).Eq(role.Id)
-	urs, err := ReadAllUserRole(qb)
+	var urs UserRoleList
+	err = qb.ReadList(&urs)
 	if err != nil {
 		return 0, err
 	}
@@ -268,7 +279,8 @@ func (m *Service) RoleUserCount(projectID string, code model.RoleCode) (int64, e
 
 func (m *Service) GetUserRoles(projectID, userID string) ([]Role, error) {
 	qbUserRoles := m.db.Query(&UserRole{}).Where(UserRole_.ProjectId).Eq(projectID).Where(UserRole_.UserId).Eq(userID)
-	userRoles, err := ReadAllUserRole(qbUserRoles)
+	var userRoles UserRoleList
+	err := qbUserRoles.ReadList(&userRoles)
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +295,8 @@ func (m *Service) GetUserRoles(projectID, userID string) ([]Role, error) {
 	}
 
 	qbRoles := m.db.Query(&Role{}).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Id).In(roleIDs)
-	rolesPtrs, err := ReadAllRole(qbRoles)
+	var rolesPtrs RoleList
+	err = qbRoles.ReadList(&rolesPtrs)
 	if err != nil {
 		return nil, err
 	}
@@ -323,7 +336,8 @@ type RBACObject interface {
 // Example: roles, err := svc.ListRoles("mjosefa-cms")
 func (m *Service) ListRoles(projectID string) ([]Role, error) {
 	qb := m.db.Query(&Role{}).Where(Role_.ProjectId).Eq(projectID).OrderBy(Role_.Code).Asc()
-	ptrs, err := ReadAllRole(qb)
+	var ptrs RoleList
+	err := qb.ReadList(&ptrs)
 	if err != nil {
 		return nil, err
 	}
@@ -336,7 +350,8 @@ func (m *Service) ListRoles(projectID string) ([]Role, error) {
 
 func (m *Service) GetRoleByCode(projectID string, code model.RoleCode) (*Role, error) {
 	qb := m.db.Query(&Role{}).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Code).Eq(string(code))
-	roles, err := ReadAllRole(qb)
+	var roles RoleList
+	err := qb.ReadList(&roles)
 	if err != nil {
 		return nil, err
 	}

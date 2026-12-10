@@ -25,7 +25,8 @@ type RoleCodeRef struct {
 // más de una vez. Vacío = la base está lista para el índice único.
 func FindDuplicateRoleCodes(db *orm.DB) ([]RoleCodeRef, error) {
 	qb := db.Query(&Role{})
-	roles, err := ReadAllRole(qb)
+	var roles RoleList
+	err := qb.ReadList(&roles)
 	if err != nil {
 		return nil, err
 	}

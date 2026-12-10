@@ -118,11 +118,7 @@ func TestFullFlow(t *testing.T) {
 	}
 }
 
-// TestGetRole is the consumer-shaped test ReadOneRole's calling convention
-// needed: passing db.Query(...) and ReadOneRole(qb, ...) two SEPARATE
-// &Role{} literals scans into the one baked into qb and returns the other,
-// still zero-valued, with err == nil — a silent "found nothing" that looks
-// like success. The fix is reusing the same *Role in both calls.
+// TestGetRole verifies GetRole returns the persisted Role fields.
 func TestGetRole(t *testing.T) {
 	svc := newTestService(t)
 	if err := svc.CreateRole(testProject, "r_1", "editor", "Editor", "can edit"); err != nil {

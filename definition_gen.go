@@ -4,7 +4,6 @@ package rbac
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/orm"
 )
 
 type Role struct {
@@ -79,23 +78,6 @@ var Role_ = struct {
 	Tone: "tone",
 }
 
-func ReadOneRole(qb *orm.QB, model *Role) (*Role, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllRole(qb *orm.QB) (RoleList, error) {
-	var results RoleList
-	err := qb.ReadAll(
-		func() model.Model { return &Role{} },
-		func(m model.Model) { results = append(results, m.(*Role)) },
-	)
-	return results, err
-}
-
 type Permission struct {
 	ProjectId string
 	Id string
@@ -158,23 +140,6 @@ var Permission_ = struct {
 	Action: "action",
 }
 
-func ReadOnePermission(qb *orm.QB, model *Permission) (*Permission, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllPermission(qb *orm.QB) (PermissionList, error) {
-	var results PermissionList
-	err := qb.ReadAll(
-		func() model.Model { return &Permission{} },
-		func(m model.Model) { results = append(results, m.(*Permission)) },
-	)
-	return results, err
-}
-
 type UserRole struct {
 	ProjectId string
 	UserId string
@@ -227,23 +192,6 @@ var UserRole_ = struct {
 	RoleId: "role_id",
 }
 
-func ReadOneUserRole(qb *orm.QB, model *UserRole) (*UserRole, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllUserRole(qb *orm.QB) (UserRoleList, error) {
-	var results UserRoleList
-	err := qb.ReadAll(
-		func() model.Model { return &UserRole{} },
-		func(m model.Model) { results = append(results, m.(*UserRole)) },
-	)
-	return results, err
-}
-
 type RolePermission struct {
 	ProjectId string
 	RoleId string
@@ -294,22 +242,5 @@ var RolePermission_ = struct {
 	ProjectId: "project_id",
 	RoleId: "role_id",
 	PermissionId: "permission_id",
-}
-
-func ReadOneRolePermission(qb *orm.QB, model *RolePermission) (*RolePermission, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllRolePermission(qb *orm.QB) (RolePermissionList, error) {
-	var results RolePermissionList
-	err := qb.ReadAll(
-		func() model.Model { return &RolePermission{} },
-		func(m model.Model) { results = append(results, m.(*RolePermission)) },
-	)
-	return results, err
 }
 

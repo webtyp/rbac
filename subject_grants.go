@@ -20,7 +20,8 @@ func resolveSubjectGrants(db *orm.DB, projectID, subjectID string) (*subjectGran
 
 	if subjectID != "" {
 		qbUserRoles := db.Query(&UserRole{}).Where(UserRole_.ProjectId).Eq(projectID).Where(UserRole_.UserId).Eq(subjectID)
-		userRoles, err := ReadAllUserRole(qbUserRoles)
+		var userRoles UserRoleList
+		err := qbUserRoles.ReadList(&userRoles)
 		if err != nil {
 			return nil, err
 		}
@@ -49,7 +50,8 @@ func resolveSubjectGrants(db *orm.DB, projectID, subjectID string) (*subjectGran
 	}
 
 	qbRoles := db.Query(&Role{}).Where(Role_.ProjectId).Eq(projectID).Where(Role_.Id).In(roleIDs)
-	roles, err := ReadAllRole(qbRoles)
+	var roles RoleList
+	err := qbRoles.ReadList(&roles)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +61,8 @@ func resolveSubjectGrants(db *orm.DB, projectID, subjectID string) (*subjectGran
 	}
 
 	qbRolePerms := db.Query(&RolePermission{}).Where(RolePermission_.ProjectId).Eq(projectID).Where(RolePermission_.RoleId).In(roleIDs)
-	rolePerms, err := ReadAllRolePermission(qbRolePerms)
+	var rolePerms RolePermissionList
+	err = qbRolePerms.ReadList(&rolePerms)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +76,8 @@ func resolveSubjectGrants(db *orm.DB, projectID, subjectID string) (*subjectGran
 	}
 
 	qbPerms := db.Query(&Permission{}).Where(Permission_.ProjectId).Eq(projectID).Where(Permission_.Id).In(permIDs)
-	perms, err := ReadAllPermission(qbPerms)
+	var perms PermissionList
+	err = qbPerms.ReadList(&perms)
 	if err != nil {
 		return nil, err
 	}
