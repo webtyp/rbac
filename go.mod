@@ -5,7 +5,7 @@ go 1.26.8
 require (
 	webtyp.com/ddl v0.0.64
 	webtyp.com/fmt v1.0.4 // indirect
-	webtyp.com/model v0.2.33
+	webtyp.com/model v0.2.34
 	webtyp.com/orm v0.12.66
 	webtyp.com/user v0.3.14
 )
