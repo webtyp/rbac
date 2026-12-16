@@ -14,8 +14,8 @@ require webtyp.com/storage v0.2.9
 
 require (
 	webtyp.com/calendar v0.1.0 // indirect
-	webtyp.com/crud v0.0.47 // indirect
-	webtyp.com/definitioncheck v0.0.16 // indirect
+	webtyp.com/crud v0.0.48 // indirect
+	webtyp.com/definitioncheck v0.0.17 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.22 // indirect
 	webtyp.com/files v0.0.4 // indirect
