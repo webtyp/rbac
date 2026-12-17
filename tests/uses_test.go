@@ -145,3 +145,18 @@ func TestGrantsForUse_AdminAlwaysGranted(t *testing.T) {
 		t.Fatalf("unexpected admin grants: %+v", got)
 	}
 }
+
+func TestUses_ReadsOnlyGrantsReadAndNothingElse(t *testing.T) {
+	id := model.Fields{{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}}}
+	def := model.ModuleDefinition{
+		Name: "organization",
+		Entities: []model.Definition{
+			{Name: "profile", Allow: model.Create | model.Read | model.Update, Fields: id},
+			{Name: "logo", Allow: model.Create | model.Read | model.Delete, StaffAlsoDeletes: true, Fields: id},
+		},
+	}
+	g := rbac.GrantsForUse(def, model.ReadsOnly)
+	if len(g) != 2 || g[0].Actions != model.Read || g[1].Actions != model.Read {
+		t.Fatalf("ReadsOnly must grant Read only, even where staff also deletes: got %+v", g)
+	}
+}

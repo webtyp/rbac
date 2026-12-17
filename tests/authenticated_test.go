@@ -14,8 +14,8 @@ func TestAuthenticated_AnySubjectHoldsIt(t *testing.T) {
 	grants := []model.Grant{
 		{Resource: "chat_message", Actions: model.Create},
 	}
-	if err := svc.EnsureGrants(p, rbac.RoleAuthenticated, grants); err != nil {
-		t.Fatalf("EnsureGrants: %v", err)
+	if err := svc.SetGrants(p, rbac.RoleAuthenticated, grants); err != nil {
+		t.Fatalf("SetGrants: %v", err)
 	}
 
 	if !svc.Can(p, "u1", "chat_message", model.Create) {
@@ -33,8 +33,8 @@ func TestAuthenticated_EmptySubjectDenied(t *testing.T) {
 	grants := []model.Grant{
 		{Resource: "chat_message", Actions: model.Create},
 	}
-	if err := svc.EnsureGrants(p, rbac.RoleAuthenticated, grants); err != nil {
-		t.Fatalf("EnsureGrants: %v", err)
+	if err := svc.SetGrants(p, rbac.RoleAuthenticated, grants); err != nil {
+		t.Fatalf("SetGrants: %v", err)
 	}
 
 	if svc.Can(p, "", "chat_message", model.Create) {
@@ -49,11 +49,11 @@ func TestAuthenticated_EnsureIdempotent(t *testing.T) {
 	grants := []model.Grant{
 		{Resource: "chat_message", Actions: model.Create},
 	}
-	if err := svc.EnsureGrants(p, rbac.RoleAuthenticated, grants); err != nil {
-		t.Fatalf("EnsureGrants 1: %v", err)
+	if err := svc.SetGrants(p, rbac.RoleAuthenticated, grants); err != nil {
+		t.Fatalf("SetGrants 1: %v", err)
 	}
-	if err := svc.EnsureGrants(p, rbac.RoleAuthenticated, grants); err != nil {
-		t.Fatalf("EnsureGrants 2: %v", err)
+	if err := svc.SetGrants(p, rbac.RoleAuthenticated, grants); err != nil {
+		t.Fatalf("SetGrants 2: %v", err)
 	}
 
 	role, err := svc.GetRoleByCode(p, rbac.RoleAuthenticated)
@@ -86,17 +86,17 @@ func TestAuthenticated_CacheInvalidated(t *testing.T) {
 	p := testProject
 
 	if svc.Can(p, "u1", "chat_message", model.Create) {
-		t.Fatal("expected Can to be false before EnsureGrants")
+		t.Fatal("expected Can to be false before SetGrants")
 	}
 
 	grants := []model.Grant{
 		{Resource: "chat_message", Actions: model.Create},
 	}
-	if err := svc.EnsureGrants(p, rbac.RoleAuthenticated, grants); err != nil {
-		t.Fatalf("EnsureGrants: %v", err)
+	if err := svc.SetGrants(p, rbac.RoleAuthenticated, grants); err != nil {
+		t.Fatalf("SetGrants: %v", err)
 	}
 
 	if !svc.Can(p, "u1", "chat_message", model.Create) {
-		t.Fatal("expected Can to be true after EnsureGrants (cache invalidated)")
+		t.Fatal("expected Can to be true after SetGrants (cache invalidated)")
 	}
 }

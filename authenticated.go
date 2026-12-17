@@ -6,14 +6,15 @@ import (
 )
 
 // RoleAuthenticated is held by every subject with a non-empty id, without a UserRole row. Grant it what any signed-in
-// person may do; a module declares those grants (DefaultGrants) and the app applies them with EnsureGrants.
+// person may do; a module declares those grants (DefaultGrants) and the app applies them with SetGrants.
 const RoleAuthenticated model.RoleCode = "authenticated"
 
-// EnsureGrants makes role exist in projectID (id = its code, name = its code) and gives it every grant, creating the
-// permissions it needs. Idempotent: running it again changes nothing.
+// SetGrants makes role exist in projectID (id = its code, name = its code) and leaves it holding exactly grants: it
+// creates the permissions it needs and takes away every permission of role that grants no longer lists, so a role
+// declared narrower in code loses in the database what it held before. Idempotent.
 //
-//	err := svc.EnsureGrants(app.TenantID, rbac.RoleAuthenticated, chatroom.DefaultGrants)
-func (m *Service) EnsureGrants(projectID string, role model.RoleCode, grants []model.Grant) error {
+//	err := svc.SetGrants(app.TenantID, rbac.RoleAuthenticated, chatroom.DefaultGrants)
+func (m *Service) SetGrants(projectID string, role model.RoleCode, grants []model.Grant) error {
 	r, err := m.GetRoleByCode(projectID, role)
 	if err != nil {
 		if IsRoleNotFound(err) || orm.IsNotFound(err) {
@@ -31,6 +32,7 @@ func (m *Service) EnsureGrants(projectID string, role model.RoleCode, grants []m
 
 	roleID := r.Id
 	actions := []model.Action{model.Create, model.Read, model.Update, model.Delete}
+	var wanted []string
 
 	for _, grant := range grants {
 		for _, action := range actions {
@@ -38,6 +40,7 @@ func (m *Service) EnsureGrants(projectID string, role model.RoleCode, grants []m
 				continue
 			}
 			permID := string(grant.Resource) + ":" + action.String()
+			wanted = append(wanted, permID)
 			_, err := m.GetPermission(projectID, permID)
 			if err != nil {
 				if IsRoleNotFound(err) || orm.IsNotFound(err) {
@@ -54,9 +57,38 @@ func (m *Service) EnsureGrants(projectID string, role model.RoleCode, grants []m
 		}
 	}
 
+	if err := m.dropPermissionsNotIn(projectID, roleID, wanted); err != nil {
+		return err
+	}
+
 	m.ucache.InvalidateByRole(roleID)
 	if role == RoleAuthenticated {
 		m.ucache.Clear()
 	}
 	return nil
+}
+
+func (m *Service) dropPermissionsNotIn(projectID, roleID string, wanted []string) error {
+	var held RolePermissionList
+	if err := m.db.Query(&RolePermission{}).Where(RolePermission_.ProjectId).Eq(projectID).Where(RolePermission_.RoleId).Eq(roleID).ReadList(&held); err != nil {
+		return err
+	}
+	for _, rp := range held {
+		if contains(wanted, rp.PermissionId) {
+			continue
+		}
+		if err := m.db.Delete(rp, orm.Eq(RolePermission_.ProjectId, rp.ProjectId), orm.Eq(RolePermission_.RoleId, rp.RoleId), orm.Eq(RolePermission_.PermissionId, rp.PermissionId)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }

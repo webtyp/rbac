@@ -108,6 +108,6 @@ Para permitir operaciones comunes a cualquier sujeto con una sesión abierta (si
 3. Si existe, agrega su ID a `roleIDs` y carga sus permisos correspondientes.
 4. Por lo tanto, un usuario sin ningún rol explícito asignado adquiere de inmediato todos los permisos configurados para `RoleAuthenticated`.
 
-El método `EnsureGrants(projectID, rbac.RoleAuthenticated, grants)` asegura la existencia del rol y sus permisos de manera idempotente e invalida el caché automáticamente.
+El método `SetGrants(projectID, rol, grants)` deja al rol con exactamente esos permisos (crea los que faltan y quita los que ya no figuran), de manera idempotente, e invalida el caché.
 
 Una base de datos demuestra que sirve a `rbac` ejecutando `rbac/conformance.Run` en sus propias pruebas.
