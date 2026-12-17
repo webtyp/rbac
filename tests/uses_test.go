@@ -83,3 +83,65 @@ func TestUses_StaffAlsoDeletesGivesTheWorkingRolesDeleteOnThatEntityOnly(t *test
 		t.Fatalf("a visitor never deletes: got %+v", g[1])
 	}
 }
+
+func sampleModuleDef(uses ...model.ModuleUse) model.ModuleDefinition {
+	return model.ModuleDefinition{
+		Name: "client_directory",
+		Uses: uses,
+		Entities: []model.Definition{
+			{
+				Name:  "client",
+				Allow: model.AllActions,
+				Fields: model.Fields{
+					{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+				},
+			},
+			{
+				Name:  "internal_note",
+				Allow: model.Read,
+				Fields: model.Fields{
+					{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+				},
+			},
+			{
+				Name:  "client_option",
+				Wire:  true,
+				Allow: model.Read,
+				Fields: model.Fields{
+					{Name: "id", Type: model.Text()},
+				},
+			},
+		},
+	}
+}
+
+func TestGrantsForUse_UseNotListedGrantsNothing(t *testing.T) {
+	def := sampleModuleDef(model.ManagesEverything)
+	if got := rbac.GrantsForUse(def, model.WorksWithAllRecords); got != nil {
+		t.Fatalf("got %+v, want nil", got)
+	}
+}
+
+func TestGrantsForUse_ListedUseGrants(t *testing.T) {
+	def := sampleModuleDef(model.ManagesEverything, model.WorksWithAllRecords)
+	got := rbac.GrantsForUse(def, model.WorksWithAllRecords)
+	if len(got) != 3 || got[0].Actions != (model.Create|model.Read|model.Update) || got[1].Actions != model.Read || got[2].Resource != "client_option" {
+		t.Fatalf("unexpected grants: %+v", got)
+	}
+}
+
+func TestGrantsForUse_EmptyUsesGrantsAll(t *testing.T) {
+	def := sampleModuleDef()
+	got := rbac.GrantsForUse(def, model.WorksWithAllRecords)
+	if len(got) != 3 || got[0].Actions != (model.Create|model.Read|model.Update) {
+		t.Fatalf("unexpected grants: %+v", got)
+	}
+}
+
+func TestGrantsForUse_AdminAlwaysGranted(t *testing.T) {
+	def := sampleModuleDef(model.SeesOwnRecords)
+	got := rbac.GrantsForUse(def, model.ManagesEverything)
+	if len(got) != 3 || got[0].Actions != model.AllActions {
+		t.Fatalf("unexpected admin grants: %+v", got)
+	}
+}
